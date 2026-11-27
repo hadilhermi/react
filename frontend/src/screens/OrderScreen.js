@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { Row, Col, ListGroup, Image, Card, Button } from 'react-bootstrap';
 import { PayPalButtons, usePayPalScriptReducer } from '@paypal/react-paypal-js';
 import { toast } from 'react-toastify';
@@ -9,6 +10,7 @@ import {
   useGetOrderDetailsQuery,
   usePayOrderMutation,
   useGetPaypalClientIdQuery,
+  useDeliverOrderMutation,
 } from '../slices/ordersApiSlice';
 
 const OrderScreen = () => {
@@ -22,6 +24,11 @@ const OrderScreen = () => {
   } = useGetOrderDetailsQuery(orderId);
 
   const [payOrder, { isLoading: loadingPay }] = usePayOrderMutation();
+
+  const [deliverOrder, { isLoading: loadingDeliver }] =
+    useDeliverOrderMutation();
+
+  const { userInfo } = useSelector((state) => state.auth);
 
   const [{ isPending }, paypalDispatch] = usePayPalScriptReducer();
 
@@ -88,6 +95,16 @@ const OrderScreen = () => {
       });
   }
 
+  const deliverHandler = async () => {
+    try {
+      await deliverOrder(orderId).unwrap();
+      refetch();
+      toast.success('Order delivered');
+    } catch (err) {
+      toast.error(err?.data?.message || err.message);
+    }
+  };
+
   return isLoading ? (
     <Loader />
   ) : error ? (
@@ -114,7 +131,7 @@ const OrderScreen = () => {
               </p>
               {order.isDelivered ? (
                 <Message variant='success'>
-                  Delivered on {order.deliveredAt}
+                  Delivered on {new Date(order.deliveredAt).toLocaleString()}
                 </Message>
               ) : (
                 <Message variant='danger'>Not Delivered</Message>
@@ -127,7 +144,9 @@ const OrderScreen = () => {
                 <strong>Method: </strong> {order.paymentMethod}
               </p>
               {order.isPaid ? (
-                <Message variant='success'>Paid on {order.paidAt}</Message>
+                <Message variant='success'>
+                  Paid on {new Date(order.paidAt).toLocaleString()}
+                </Message>
               ) : (
                 <Message variant='danger'>Not Paid</Message>
               )}
@@ -200,31 +219,47 @@ const OrderScreen = () => {
               </ListGroup.Item>
 
               {!order.isPaid && (
-  <ListGroup.Item>
-    {loadingPay && <Loader />}
+                <ListGroup.Item>
+                  {loadingPay && <Loader />}
 
-    {/* Bouton de test: dima yodhhar */}
-    <Button
-      style={{ marginBottom: '10px' }}
-      onClick={onApproveTest}
-    >
-      Test Pay Order
-    </Button>
+                  {/* Bouton de test: dima yodhhar */}
+                  <Button
+                    style={{ marginBottom: '10px' }}
+                    onClick={onApproveTest}
+                  >
+                    Test Pay Order
+                  </Button>
 
-    {/* PayPal: ken el script jahez */}
-    {isPending ? (
-      <Loader />
-    ) : (
-      <div>
-        <PayPalButtons
-          createOrder={createOrder}
-          onApprove={onApprove}
-          onError={onError}
-        ></PayPalButtons>
-      </div>
-    )}
-  </ListGroup.Item>
-)}
+                  {isPending ? (
+                    <Loader />
+                  ) : (
+                    <div>
+                      <PayPalButtons
+                        createOrder={createOrder}
+                        onApprove={onApprove}
+                        onError={onError}
+                      ></PayPalButtons>
+                    </div>
+                  )}
+                </ListGroup.Item>
+              )}
+
+              {loadingDeliver && <Loader />}
+
+              {userInfo &&
+                userInfo.isAdmin &&
+                order.isPaid &&
+                !order.isDelivered && (
+                  <ListGroup.Item>
+                    <Button
+                      type='button'
+                      className='btn btn-block'
+                      onClick={deliverHandler}
+                    >
+                      Mark As Delivered
+                    </Button>
+                  </ListGroup.Item>
+                )}
             </ListGroup>
           </Card>
         </Col>
