@@ -200,32 +200,31 @@ const OrderScreen = () => {
               </ListGroup.Item>
 
               {!order.isPaid && (
-                <ListGroup.Item>
-                  {loadingPay && <Loader />}
+  <ListGroup.Item>
+    {loadingPay && <Loader />}
 
-                  {isPending ? (
-                    <Loader />
-                  ) : (
-                    <div>
-                      {/* Bouton de test (a supprimer avant production) */}
-                      <Button
-                        style={{ marginBottom: '10px' }}
-                        onClick={onApproveTest}
-                      >
-                        Test Pay Order
-                      </Button>
+    {/* Bouton de test: dima yodhhar */}
+    <Button
+      style={{ marginBottom: '10px' }}
+      onClick={onApproveTest}
+    >
+      Test Pay Order
+    </Button>
 
-                      <div>
-                        <PayPalButtons
-                          createOrder={createOrder}
-                          onApprove={onApprove}
-                          onError={onError}
-                        ></PayPalButtons>
-                      </div>
-                    </div>
-                  )}
-                </ListGroup.Item>
-              )}
+    {/* PayPal: ken el script jahez */}
+    {isPending ? (
+      <Loader />
+    ) : (
+      <div>
+        <PayPalButtons
+          createOrder={createOrder}
+          onApprove={onApprove}
+          onError={onError}
+        ></PayPalButtons>
+      </div>
+    )}
+  </ListGroup.Item>
+)}
             </ListGroup>
           </Card>
         </Col>
